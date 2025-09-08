@@ -4,11 +4,9 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.action_chains import ActionChains
 
-service = Service("C:/Users/suuser/Downloads/139.0.7258.66 chromedriver-win64/chromedriver-win64/chromedriver.exe")
+service = Service("PATH/TO/DRIVER")
 
 options = Options()
-options.add_argument("user-data-dir=C:/Users/suuser/AppData/Local/Google/Chrome/User Data")
-options.add_argument("profile-directory=Default")
 
 #options.add_experimental_option("detach", True)
 
