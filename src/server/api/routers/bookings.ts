@@ -5,7 +5,7 @@ import {
   protectedProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
-import { bookings, slots } from "~/server/db/schema";
+import { bookings, slots, users } from "~/server/db/schema";
 import { db } from "~/server/db";
 
 import { and, eq } from "drizzle-orm";
@@ -16,9 +16,6 @@ import { and, eq } from "drizzle-orm";
  * Therefore, it is not exposed via a tRPC procedure.
  * @returns All bookings in the database.
  */
-export async function getAllBooings() {
-  return db.select().from(bookings);
-}
 
 function parse12HourTime(timeStr: string) {
   if (!timeStr) return { hours: 0, minutes: 0 };
@@ -77,6 +74,18 @@ export const bookingsRouter = createTRPCRouter({
           throw new Error("Slot is already booked");
         }
 
+        const findUser = await db
+        .select()
+        .from(users)
+        .where(
+          eq(users.id, userId)
+        )
+        .limit(1)
+
+        if (!findUser[0]) {
+          throw new Error("There is no such user")
+        }
+
         const bookingDate = new Date(slot[0].date);
         bookingDate.setHours(0, 0, 0, 0);
 
@@ -99,39 +108,5 @@ export const bookingsRouter = createTRPCRouter({
 
         return "Booking created successfully";
       });
-
-      //return newBooking;
     }),
 });
-// import { posts } from "~/server/db/schema";
-
-// export const postRouter = createTRPCRouter({
-//   hello: publicProcedure
-//     .input(z.object({ text: z.string() }))
-//     .query(({ input }) => {
-//       return {
-//         greeting: `Hello ${input.text}`,
-//       };
-//     }),
-
-//   create: protectedProcedure
-//     .input(z.object({ name: z.string().min(1) }))
-//     .mutation(async ({ ctx, input }) => {
-//       await ctx.db.insert(posts).values({
-//         name: input.name,
-//         createdById: ctx.session.user.id,
-//       });
-//     }),
-
-//   getLatest: protectedProcedure.query(async ({ ctx }) => {
-//     const post = await ctx.db.query.posts.findFirst({
-//       orderBy: (posts, { desc }) => [desc(posts.createdAt)],
-//     });
-
-//     return post ?? null;
-//   }),
-
-//   getSecretMessage: protectedProcedure.query(() => {
-//     return "you can now see this secret message!";
-//   }),
-// });

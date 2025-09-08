@@ -1,13 +1,21 @@
-# Create T3 App
+# Qpioneers Booking System
 
 This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
 
-## What's next? How do I make an app with this?
+## Tech Stack
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
+| Framework | Purpose |
+| --------- | ------- |
+| Next.js | Full-Stack framework |
+| NextAuth.js | Authentication handling|
+| PostgreSQL | Database |
+| Drizzle | ORM to handle database operations|
+| Tailwind CSS | Styling the UI |
+| tRPC | Writing procedures instead of REST endpoints
 
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
+If you are not familiar with the different technologies used in this project, please refer to the respective docs.
 
+- [T3 Stack](https://create.t3.gg/)
 - [Next.js](https://nextjs.org)
 - [NextAuth.js](https://next-auth.js.org)
 - [Prisma](https://prisma.io)
@@ -15,15 +23,25 @@ If you are not familiar with the different technologies used in this project, pl
 - [Tailwind CSS](https://tailwindcss.com)
 - [tRPC](https://trpc.io)
 
+One important remark here is that this app uses Next.js App Routing rather than Page Routing. Therefore, there is no pages directory in the project as you may expect. Instead, there is an app directory which serves the same purpose as a pages directory. This decision was taken after multiple tries to get the app working with the pages router, but unfourtunately, there was no luck in that and time was limited.
+
+## What is this?
+
+Qpioneers booking system is an attempt for solving the Qpioneers assesment test. It is a single page app designed according to the provided figma link with a small amount of changes. In this app, users can read some information about the counselor they seek to book an appointment with. Then, they can select a date from a calender view provided to them. After selecting a date, they can choose a suitable time slot to book a meeting with the counselor.
+
+Users can freely view the available time slots and booking sessions, but they cannot book a session until they have signed in either with Google or by entering their email address and accessing the link sent to their emails.
+
+## How to run it?
+
+There are two guides that contain the necessary steps for running this app locally
+
+1) [Database Setup Guide](./Database-Setup.md)
+2) [Setup Instructions](./SetUp-Instructions.md)
+
+Please follow these guides in the specified order. Set up the database first then read the set up instruction to get the app up and running.
+
 ## Learn More
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+For information about the available endpoints please refer to the [API Documentation](./API-Documentation.md) provided in this project.
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available) — Check out these awesome tutorials
-
-You can check out the [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app) — your feedback and contributions are welcome!
-
-## How do I deploy this?
-
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+You can also contact me via [LinkedIn](https://tr.linkedin.com/in/saleh-alshurafa?trk=public_post_feed-actor-name) or email me at saleh.alshurafa01@gmail.com for other information about the app and project.
