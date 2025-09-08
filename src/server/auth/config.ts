@@ -1,7 +1,9 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { type DefaultSession, type NextAuthConfig } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
-
+import EmailProvider from "next-auth/providers/nodemailer";
+import { Resend } from "resend";
+//import { sendVerificationRequest } from "../lib/authSendRequests"
 import { db } from "~/server/db";
 import {
   accounts,
@@ -9,6 +11,7 @@ import {
   users,
   verificationTokens,
 } from "~/server/db/schema";
+import { sendVerificationRequest } from "../lib/authSendRequests";
 
 /**
  * Module augmentation for `next-auth` types. Allows us to add custom properties to the `session`
@@ -31,8 +34,10 @@ declare module "next-auth" {
   // }
 }
 
+
 export const authConfig = {
   providers: [
+    
     GoogleProvider({
       authorization: {
         params: {
@@ -41,6 +46,19 @@ export const authConfig = {
           response_type: "code",
         },
       },
+    }),
+
+    EmailProvider({
+      server: {
+        host: process.env.EMAIL_SERVER_HOST,
+        port: Number(process.env.EMAIL_SERVER_PORT_TLS),
+        auth: {
+          user: process.env.EMAIL_FROM,
+          pass: process.env.EMAIL_SERVER_PASSWORD
+        }
+      },
+      from: process.env.EMAIL_FROM,
+      sendVerificationRequest
     }),
   ],
   adapter: DrizzleAdapter(db, {

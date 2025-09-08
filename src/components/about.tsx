@@ -14,7 +14,7 @@ const avenir_arabic = localFont({
 
 export default function About() {
   return (
-    <div className="flex flex-col items-end gap-8 px-5 text-[14px]">
+    <div className="flex flex-col w-full items-end gap-8 px-5 pb-5 text-[14px]" dir="ltr">
       <div className="flex flex-col gap-2">
         <div className="flex flex-col">
           <span

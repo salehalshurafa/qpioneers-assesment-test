@@ -130,7 +130,6 @@ export const bookings = createTable(
     bookingDate: d.timestamp({ mode: "date", withTimezone: true }).notNull(),
   }),
   (t) => [
-    uniqueIndex("user_booking_per_day").on(t.userId, t.bookingDate),
     uniqueIndex("slot_booked_once").on(t.slotId),
   ],
 );

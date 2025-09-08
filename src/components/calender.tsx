@@ -1,12 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import dayjs from "dayjs";
-import "dayjs/locale/ar";
-import localeDate from "dayjs/plugin/localeData";
 import localFont from "next/font/local";
-import { FaChevronRight } from "react-icons/fa6";
-import { FaChevronLeft } from "react-icons/fa6";
+import { FaChevronRight, FaChevronLeft } from "react-icons/fa6";
 
 const avenir_arabic = localFont({
   src: [
@@ -15,117 +11,135 @@ const avenir_arabic = localFont({
       weight: "400",
       style: "normal",
     },
-    // Add other weights/styles as needed
   ],
   variable: "--font-avenir-arabic",
 });
 
-dayjs.extend(localeDate);
-dayjs.locale("ar");
 
-interface CalenderProps {
-  onDateSelect?: (date: dayjs.Dayjs) => void;
-}
+export default function Calendar({ onDateSelect }: {onDateSelect: (date: Date) => void}) {
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
-export default function Calender({ onDateSelect }: CalenderProps) {
-  const [currentDate, setCurrentDate] = useState(dayjs());
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs | null>(null);
+  const today = new Date();
 
-  const today = dayjs();
+  const startOfMonth = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), 1);
 
-  const startOfMonth = currentDate.startOf("month");
-  const endOfMonth = currentDate.endOf("month");
+  const endOfMonth = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
-  const weekdays = dayjs.weekdays();
+  const getWeekdays = () => {
+    const formatter = new Intl.DateTimeFormat("ar", { weekday: "short" });
+    const days: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const temp = new Date(2025, 8, 7 + i);
+      days.push(formatter.format(temp));
+    }
+    return days;
+  };
 
-  const startWeekday = startOfMonth.day();
+  const goPrevMonth = () =>
+    setCurrentDate(
+      new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1)
+    );
+  const goNextMonth = () =>
+    setCurrentDate(
+      new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1)
+    );
 
-  const prevMonthDays = Array.from({ length: startWeekday }, (_, i) =>
-    startOfMonth.subtract(startWeekday - i, "day"),
-  );
+  const handleSelectDate = (date: Date) => {
+    setSelectedDate(date);
+    if (onDateSelect) onDateSelect(date);
+  };
 
-  const currentMonthDays = Array.from({ length: endOfMonth.date() }, (_, i) =>
-    startOfMonth.date(i + 1),
-  );
+  const startMonth = startOfMonth(currentDate);
+  const endMonth = endOfMonth(currentDate);
 
-  // Days from next month to fill end and ensure 6 rows
+  const startWeekday = startMonth.getDay();
+
+  const prevMonthDays: Date[] = [];
+  for (let i = startWeekday - 1; i >= 0; i--) {
+    const d = new Date(startMonth.getFullYear(), startMonth.getMonth(), -i);
+    prevMonthDays.push(d);
+  }
+
+  const currentMonthDays: Date[] = [];
+  for (let i = 1; i <= endMonth.getDate(); i++) {
+    currentMonthDays.push(new Date(currentDate.getFullYear(), currentDate.getMonth(), i));
+  }
+
   const totalDaysSoFar = prevMonthDays.length + currentMonthDays.length;
-  const totalDays = 42; // 6 rows * 7 columns
-  const nextMonthDaysCount = totalDays - totalDaysSoFar;
-  const nextMonthDays = Array.from({ length: nextMonthDaysCount }, (_, i) =>
-    endOfMonth.add(i + 1, "day"),
-  );
+  const nextMonthDays: Date[] = [];
+  for (let i = 1; i <= 42 - totalDaysSoFar; i++) {
+    nextMonthDays.push(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, i));
+  }
 
   const daysArray = [...prevMonthDays, ...currentMonthDays, ...nextMonthDays];
 
-  const goPrevMonth = () => setCurrentDate(currentDate.subtract(1, "month"));
-  const goNextMonth = () => setCurrentDate(currentDate.add(1, "month"));
+  const weekdays = getWeekdays();
 
-  const handleSelectDate = (day: dayjs.Dayjs) => {
-    setSelectedDate(day);
-    if (onDateSelect) onDateSelect(day);
-  };
+  const isSameDay = (d1: Date, d2: Date) =>
+    d1.getFullYear() === d2.getFullYear() &&
+    d1.getMonth() === d2.getMonth() &&
+    d1.getDate() === d2.getDate();
+
+  const isBeforeDay = (d1: Date, d2: Date) =>
+    d1.getFullYear() < d2.getFullYear() ||
+    (d1.getFullYear() === d2.getFullYear() &&
+      (d1.getMonth() < d2.getMonth() ||
+        (d1.getMonth() === d2.getMonth() && d1.getDate() < d2.getDate())));
+
+  const monthFormatter = new Intl.DateTimeFormat("ar", { month: "long", year: "numeric" });
+  const monthLabel = monthFormatter.format(currentDate);
 
   return (
-    <div className="h-[304px] w-[330px] p-4">
+    <div className="lg:h-[304px] lg:w-[330px] lg:p-4 xs:px-7 max-lg:pt-4 max-lg:py-4">
       <div className="mb-2 flex items-center justify-between">
-        <button
-          className={`${avenir_arabic.className} text-gray-500`}
-          onClick={goPrevMonth}
-        >
+        <button className={`${avenir_arabic.className} text-gray-500`} onClick={goPrevMonth}>
           <FaChevronLeft />
         </button>
-        <div className={`${avenir_arabic.className} font-black`}>
-          {currentDate.format("MMMM YYYY")}
-        </div>
-        <button
-          className={`${avenir_arabic.className} text-gray-500`}
-          onClick={goNextMonth}
-        >
+        <div className={`${avenir_arabic.className} font-black`}>{monthLabel}</div>
+        <button className={`${avenir_arabic.className} text-gray-500`} onClick={goNextMonth}>
           <FaChevronRight />
         </button>
       </div>
+
       <div
-        className={`${avenir_arabic.className} grid grid-cols-7 justify-items-center gap-12 px-2 text-[14px] font-medium`}
+        className={`${avenir_arabic.className} grid grid-cols-7 justify-items-center lg:gap-12 gap-5 px-2 text-[14px] font-medium`}
       >
         {weekdays.map((day, idx) => (
-          <div
-            key={idx}
-            className="flex h-[40px] w-[47px] items-center justify-center"
-          >
+          <div key={idx} className="flex h-[40px] w-[47px] items-center justify-center">
             {day}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 justify-items-center gap-x-12 px-2 text-[14px]">
+      <div className="grid grid-cols-7 justify-items-center gap-x-12  px-2 text-[14px]">
         {daysArray.map((day, idx) => {
-          const isCurrentMonth = day.month() === currentDate.month();
-          const isPreviousMonth = day.isBefore(startOfMonth, "month");
-          const isNextMonth = day.isAfter(endOfMonth, "month");
-          const isPast = isCurrentMonth && day.isBefore(today, "day"); // dim past days
+          const isCurrentMonth = day.getMonth() === currentDate.getMonth();
+          const isPreviousMonth = day < startMonth;
+          const isNextMonth = day > endMonth;
+          const isPast = isCurrentMonth && isBeforeDay(day, today);
+
           return (
             <div
               key={idx}
-              className={`cursor-pointer rounded-[8px] ${avenir_arabic.className} font-extrabold ${
-                isCurrentMonth && selectedDate?.isSame(day, "day")
+              className={`rounded-[8px] ${avenir_arabic.className} font-extrabold ${
+                isCurrentMonth && selectedDate && isSameDay(day, selectedDate)
                   ? "bg-blue-500 text-white"
                   : isPreviousMonth
-                    ? "cursor-default text-gray-200"
-                    : isNextMonth
-                      ? "cursor-default text-gray-300"
-                      : isPast
-                        ? "cursor-default text-gray-300"
-                        : "cursor-pointer hover:bg-blue-100"
-              } flex h-[40px] w-[47px] items-center justify-center`}
+                  ? "cursor-default text-gray-200"
+                  : isNextMonth
+                  ? "cursor-default text-gray-300"
+                  : isPast
+                  ? "cursor-default text-gray-300"
+                  : "cursor-pointer hover:bg-blue-100"
+              } flex h-[40px] w-[47px] items-center justify-center cursor-pointer`}
               onClick={() =>
-                !isPreviousMonth &&
-                !isNextMonth &&
-                !isPast &&
-                handleSelectDate(day)
+                !isPreviousMonth && !isNextMonth && !isPast && handleSelectDate(day)
               }
             >
-              {day.format("D")}
+              {day.getDate()}
             </div>
           );
         })}

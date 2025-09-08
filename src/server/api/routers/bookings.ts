@@ -20,22 +20,40 @@ export async function getAllBooings() {
   return db.select().from(bookings);
 }
 
+function parse12HourTime(timeStr: string) {
+  if (!timeStr) return { hours: 0, minutes: 0 };
+  const [time, modifier] = timeStr.split(" ");
+  if (time) {
+    const [hoursStr, minutesStr] = time.split(":");
+    let hours = Number(hoursStr);
+    const minutes = Number(minutesStr);
+    if (modifier) { 
+      const mod = modifier.toUpperCase();
+      if (mod === "PM" && hours < 12) hours += 12;
+      if (mod === "AM" && hours === 12) hours = 0;
+    }
+    return { hours, minutes };
+  }
+  return { hours: 0, minutes: 0 };
+}
+
 export const bookingsRouter = createTRPCRouter({
   createBooking: protectedProcedure
-    .input(z.object({ date: z.string(), time: z.string(), userId: z.string() }))
+    .input(z.object({ date: z.date(), time: z.string(), userId: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const userId = input.userId;
 
-      const [hoursStr, minutesStr] = input.time.split(":");
-      const hours = Number(hoursStr);
-      const minutes = Number(minutesStr);
+      
+      const inputDate = input.date;
+      const theDate = new Date(Date.UTC(
+        inputDate.getFullYear(),
+        inputDate.getMonth(),
+        inputDate.getDate(),
+      ));
+     
+      const { hours, minutes } = parse12HourTime(input.time);
       const bookingStartTime = new Date(input.date);
-      bookingStartTime.setHours(
-        Number.isFinite(hours) ? hours : 0,
-        Number.isFinite(minutes) ? minutes : 0,
-        0,
-        0,
-      );
+      bookingStartTime.setHours(hours, minutes, 0, 0);
 
       await db.transaction(async (t) => {
         const slot = await db
@@ -43,7 +61,7 @@ export const bookingsRouter = createTRPCRouter({
           .from(slots)
           .where(
             and(
-              eq(slots.date, new Date(input.date)),
+              eq(slots.date, theDate),
               eq(slots.startTime, bookingStartTime),
             ),
           )
@@ -61,20 +79,6 @@ export const bookingsRouter = createTRPCRouter({
 
         const bookingDate = new Date(slot[0].date);
         bookingDate.setHours(0, 0, 0, 0);
-
-        const existingBooking = await db
-          .select()
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.userId, userId),
-              eq(bookings.bookingDate, bookingDate),
-            ),
-          );
-
-        if (existingBooking) {
-          throw new Error("You already have a booking on this day");
-        }
 
         await db
           .insert(bookings)

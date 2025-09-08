@@ -12,18 +12,17 @@ import { and, eq, gte, lt } from "drizzle-orm";
 
 export const slotsRouter = createTRPCRouter({
   getSlots: publicProcedure
-    .input(z.object({ date: z.string() }))
+    .input(z.object({ date: z.date() }))
     .query(async ({ input }) => {
+      
       const date = new Date(input.date);
       //date.setHours(0, 0, 0, 0);
 
-      const startOfDay = new Date(input.date);
+      const startOfDay = new Date(date);
       //startOfDay.setHours(0, 0, 0, 0);
 
       const endOfDay = new Date(startOfDay);
       endOfDay.setDate(endOfDay.getDate() + 1); // next day
-
-      console.log("Fetching slots for date:", date);
 
       const availableSlots = await db
         .select()
@@ -37,7 +36,13 @@ export const slotsRouter = createTRPCRouter({
         )
         .orderBy(slots.startTime);
 
-      return availableSlots;
+        const now = new Date();
+        const filteredSlots = availableSlots.filter((slot) => {
+          const slotTime = new Date(slot.startTime);
+          return slotTime >= now;
+        })
+
+      return filteredSlots;
     }),
 
   populateSeptemberSlots: protectedProcedure.mutation(async () => {
