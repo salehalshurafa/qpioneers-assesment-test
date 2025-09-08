@@ -124,6 +124,7 @@ export default function Calendar({ onDateSelect }: {onDateSelect: (date: Date) =
           return (
             <div
               key={idx}
+              data-testid={`day-${day.toISOString().split("T")[0]}`} // added this for the playwright test, do not remove it
               className={`rounded-[8px] ${avenir_arabic.className} font-extrabold ${
                 isCurrentMonth && selectedDate && isSameDay(day, selectedDate)
                   ? "bg-blue-500 text-white"

@@ -1,3 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { z } from "zod";
 
 import {
@@ -7,15 +12,18 @@ import {
 } from "~/server/api/trpc";
 import { bookings, slots, users } from "~/server/db/schema";
 import { db } from "~/server/db";
-
+import nodemailer from "nodemailer";
 import { and, eq } from "drizzle-orm";
+import process from "process";
 
-/**
- * getAllBooings retrieves all bookings from the database. This function is meant
- * to be used only by the server. Users should not be able to call this function.
- * Therefore, it is not exposed via a tRPC procedure.
- * @returns All bookings in the database.
- */
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_FROM,
+    pass: process.env.EMAIL_SERVER_PASSWORD,
+  },
+});
+
 
 function parse12HourTime(timeStr: string) {
   if (!timeStr) return { hours: 0, minutes: 0 };
@@ -51,6 +59,8 @@ export const bookingsRouter = createTRPCRouter({
       const { hours, minutes } = parse12HourTime(input.time);
       const bookingStartTime = new Date(input.date);
       bookingStartTime.setHours(hours, minutes, 0, 0);
+
+      let bookingDone: any = null;
 
       await db.transaction(async (t) => {
         const slot = await db
@@ -89,7 +99,7 @@ export const bookingsRouter = createTRPCRouter({
         const bookingDate = new Date(slot[0].date);
         bookingDate.setHours(0, 0, 0, 0);
 
-        await db
+        const booking = await db
           .insert(bookings)
           .values({
             id: crypto.randomUUID(),
@@ -106,7 +116,48 @@ export const bookingsRouter = createTRPCRouter({
           .where(eq(slots.id, slot[0].id))
           .returning();
 
-        return "Booking created successfully";
+        bookingDone = booking
       });
+
+      if (bookingDone) {
+        const userEmail = (await db
+          .select()
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1)
+        )[0]?.email;
+
+        await transporter.sendMail({
+          from: `"QPioneers Booking System <${process.env.EMAIL_FROM}>"`,
+          to: userEmail,
+          subject: "تأكيد الحجز",
+          text: `تم تأكيد حجزك بتاريخ ${input.date.toDateString()} الساعة  ${input.time}.`,
+          html: `
+            <div style="
+              font-family: Arial, sans-serif; 
+              color: #333; 
+              line-height: 1.5; 
+              padding: 20px; 
+              background-color: #f9f9f9; 
+              border-radius: 8px;
+              max-width: 600px;
+              margin: auto;
+            ">
+              <h2 style="color: #4CAF50; text-align: center;">تأكيد الحجز</h2>
+              <p style="font-size: 16px;" dir="rtl">
+                مرحبًا! تم تأكيد حجزك بتاريخ 
+                <strong>${input.date.toDateString()}</strong> 
+                الساعة 
+                <strong>${input.time}</strong>.
+              </p>
+              <p style="font-size: 14px; color: #555;" dir="rtl">
+                شكراً لاستخدامك خدمتنا. نتطلع لرؤيتك في الموعد المحدد!
+              </p>
+            </div>
+          `,
+        })
+      }
+
+       return "Booking created successfully and confirmation email sent";
     }),
 });

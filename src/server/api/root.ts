@@ -2,7 +2,6 @@ import { bookingsRouter } from "~/server/api/routers/bookings";
 import { slotsRouter } from "~/server/api/routers/slots";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { slots } from "../db/schema";
-import { dbRouter } from "~/server/api/routers/db";
 
 /**
  * This is the primary router for your server.
@@ -12,7 +11,6 @@ import { dbRouter } from "~/server/api/routers/db";
 export const appRouter = createTRPCRouter({
   bookings: bookingsRouter,
   slots: slotsRouter,
-  dbss: dbRouter,
 });
 
 // export type definition of API
